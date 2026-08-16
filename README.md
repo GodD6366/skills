@@ -9,6 +9,14 @@ GitHub 仓库地址：`https://github.com/GodD6366/skills`
 ```text
 skills/
 ├── README.md
+├── homeops-homepage/
+│   ├── SKILL.md
+│   ├── agents/
+│   │   └── openai.yaml
+│   ├── references/
+│   │   └── card-schema.md
+│   └── scripts/
+│       └── homepage_cards.py
 ├── s3-upload/
 │   ├── SKILL.md
 │   ├── agents/
@@ -61,6 +69,19 @@ Skill 目录：
 https://github.com/GodD6366/skills/tree/main/s3-upload
 ```
 
+### `homeops-homepage`
+
+用途：维护 my-server「家庭服务台」（/homepage）首页服务卡片——增删改查服务入口，自动备份、重启并验证。
+
+可复制提示词：
+
+```text
+请安装并接入这个 GitHub 上的 Skill：`homeops-homepage`
+
+Skill 目录：
+https://github.com/GodD6366/skills/tree/main/homeops-homepage
+```
+
 ### `use-subagent`
 
 用途：把“先定位、再规划、最后亲自改代码”的主代理调度规则沉淀成可复用 Skill。
@@ -105,6 +126,35 @@ GitHub 目录：`https://github.com/GodD6366/skills/tree/main/use-subagent`
 
 ```bash
 python3 "$CLAUDE_SKILL_DIR/scripts/init_agents.py"
+```
+
+## 当前 Skill：`homeops-homepage`
+
+GitHub 目录：`https://github.com/GodD6366/skills/tree/main/homeops-homepage`
+
+支持能力包括：
+
+- 列出/查看首页卡片（支持按分组过滤、JSON 输出）
+- 新增、修改、删除服务卡片（与 `home-services.server.ts` 同源校验）
+- 写库前自动备份到 `.data/config-backups/`
+- 自动 `pm2 restart my-server` 并做就绪检查（可 `--no-restart` 批量后统一重启）
+- 不依赖外部 Python 包（纯标准库）
+
+常用命令：
+
+```bash
+# 查看现状
+python3 scripts/homepage_cards.py list --json
+
+# 添加公网服务
+python3 scripts/homepage_cards.py add --id atelier --name "Atelier Image" \
+  --href "https://tools.godd.site:6443/studio/new" --description "AI 图像生成工作台" \
+  --group public --accent violet --icon "https://tools.godd.site:6443/icon.svg"
+
+# 修改 / 删除 / 重启
+python3 scripts/homepage_cards.py update --id atelier --href "https://tools.godd.site:6443/"
+python3 scripts/homepage_cards.py remove --id atelier --yes
+python3 scripts/homepage_cards.py restart
 ```
 
 ## 开发与维护建议

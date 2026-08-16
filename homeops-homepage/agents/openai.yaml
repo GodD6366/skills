@@ -1,0 +1,4 @@
+interface:
+  display_name: "家庭服务台首页维护"
+  short_description: "维护 my-server 家庭服务台首页服务卡片（增删改查）"
+  default_prompt: "使用 $homeops-homepage 把用户给的服务链接配置到家庭服务台（/homepage）首页卡片。"
