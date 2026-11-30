@@ -16,8 +16,7 @@ skills/
 ├── linkwarden/           # SKILL.md, scripts/linkwarden.py
 ├── linkwarden-category/  # SKILL.md, scripts/auto_organize.py, scripts/merge_tags.py
 ├── pet-qiqi/             # README.md, pet.json, spritesheet.webp, qa/
-├── s3-upload/            # SKILL.md, agents/, references/, scripts/
-└── use-codex-subagent/   # SKILL.md, agents/, references/, scripts/
+└── s3-upload/            # SKILL.md, agents/, references/, scripts/
 ```
 
 ## 项目目标
@@ -67,19 +66,6 @@ Skill 目录：
 https://github.com/GodD6366/skills/tree/main/homeops-homepage
 ```
 
-### `use-codex-subagent`
-
-用途：把“先定位、再规划、最后亲自改代码”的主代理调度规则沉淀成可复用 Skill。
-
-可复制提示词：
-
-```text
-请安装并接入这个 GitHub 上的 Skill：`use-codex-subagent`
-
-Skill 目录：
-https://github.com/GodD6366/skills/tree/main/use-codex-subagent
-```
-
 ### `code-team`
 
 用途：按角色把侦察、独立盲审、模块实现、代码审查派给不同模型（Orca 跨模型优先，不支持时降级 Pi subagent），主控只做核实与收口。
@@ -105,26 +91,6 @@ GitHub 目录：`https://github.com/GodD6366/skills/tree/main/s3-upload`
 - 支持 path-style / virtual-hosted-style
 - 设置 metadata、ACL、content type、cache control
 - 通过 Python 标准库实现确定性上传
-
-## 当前 Skill：`use-codex-subagent`
-
-GitHub 目录：`https://github.com/GodD6366/skills/tree/main/use-codex-subagent`
-
-支持能力包括：
-
-- 初始化完整子 agent 小队：explorer、planner、worker、verifier、reviewer、fixer
-- 为每个子 agent 分别配置模型 ID，写入 `~/.codex/agents/*.toml`
-- 未知代码位置时，强制先走 explorer 定位
-- 已知位置但方案不明时，强制先走 planner 定方案
-- 方案明确后，由主代理亲自执行最小改动
-- 约束输出为极简路由提示，避免长篇“思考清单”
-- 控制子代理上下文，减少噪音和副作用
-
-初始化命令：
-
-```bash
-node "$CLAUDE_SKILL_DIR/scripts/init_subagent.mjs"
-```
 
 ## 当前 Skill：`code-team`
 
