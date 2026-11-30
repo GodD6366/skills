@@ -112,7 +112,7 @@ GitHub 目录：`https://github.com/GodD6366/skills/tree/main/code-team`
 
 支持能力包括：
 
-- 四个角色按成本分层绑定模型：Scout（`group/fast`）侦察、Reviewer（`group/code-reviewer`）盲审与审查、Developer（`group/code-worker`）实现、Leader（`group/code-leader`）拍板
+- 四个角色按成本分层绑定模型：Scout（`group/fast`）侦察、Reviewer（`group/code-reviewer`）盲审与审查、Developer（`group/code-developer`）实现、Leader（`group/code-leader`）拍板
 - 优先通过 `cindy_orca` 跨模型派活，会话不支持时降级 Pi `subagent`
 - 五个标准剧本：多症状并行侦察、大方案盲审、UI 文案顾问、独立模块实现、分层代码审查
 - 明确的止损门槛（小改动、需联调、文案微调不派 Worker）与派活纪律（只读靠机制、审查落在最终 diff 上、结果必须核实）

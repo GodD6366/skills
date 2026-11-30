@@ -1,6 +1,6 @@
 ---
 name: code-team
-description: 半自动多模型协同编排（优先通过 Cindy cindy_orca 跨模型：group/fast 侦察 + code/reviewer 审查 + code/worker 实现 + code/leader 拍板；不支持 Orca 时降级到 Pi subagent）。仅当用户主动提及 code-team、多模型协同、多模型评审、盲审方案、让人看文案/交互、派模型写后端/做代码审查，或显式调用本 skill 时使用；平时不要静默自动触发。
+description: 半自动多模型协同编排（优先通过 Cindy cindy_orca 跨模型：group/fast 侦察 + code/reviewer 审查 + code/developer 实现 + code/leader 拍板；不支持 Orca 时降级到 Pi subagent）。仅当用户主动提及 code-team、多模型协同、多模型评审、盲审方案、让人看文案/交互、派模型写后端/做代码审查，或显式调用本 skill 时使用；平时不要静默自动触发。
 ---
 
 # code-team · 多模型协同编排（Cindy Orca 优先，Pi 降级）
@@ -16,7 +16,7 @@ description: 半自动多模型协同编排（优先通过 Cindy cindy_orca 跨�
 | **Scout（侦察兵）** | 多症状并行定位：根因、调用链、涉及 `文件:行号`、v1 对照（一律只读，不改文件） | `codex`（或 `pi`） | `group/fast` | 省略 | `high`（只支持 low/high/max） | `scout` / `planner` |
 | **Leader（大脑/主控）** | 对话沟通、拆解任务、前端视觉、汇总拍板、审 diff、跑测试、验收交付 | `claude-code` | `group/code-leader` | 省略 | `medium` | 主会话；需补位时 `role: "leader"` |
 | **Reviewer（军师 & 审查官）** | 大方案独立盲审、UI 文案与交互润色、严格代码审查（一律只读，禁止改文件） | `codex`（要独立视角时换 `pi`） | `group/code-reviewer` | 省略 | `medium`；高风险审查升 `high` / `xhigh` | `reviewer` / `planner` |
-| **Developer（重装兵）** | 成块后端/算法/数据处理实现、性能优化 | `codex` | `group/code-worker` | 省略 | `high` | `developer` |
+| **Developer（重装兵）** | 成块后端/算法/数据处理实现、性能优化 | `codex` | `group/code-developer` | 省略 | `high` | `developer` |
 
 - 四个 group 在 `codex` / `claude-code` / `pi` 三个引擎下都已可用；引擎只决定执行壳，模型路由由 group 决定。
 - 需要真正的跨引擎交叉验证时，同一 group 换引擎派两次（如 `codex` + `pi` 各一份盲审），而不是换模型名。
@@ -31,7 +31,7 @@ description: 半自动多模型协同编排（优先通过 Cindy cindy_orca 跨�
 
 ### 失败时的回退
 
-三个 group 均已实测可用（2026-11-29，直连网关）：`group/code-leader`（claude-code）约 6 秒、`group/code-worker`（codex）约 3 秒、`group/code-reviewer`（codex 与 pi 两种壳都验过）约 5 秒；`group/fast` 约 3.5 秒。
+三个 group 均已实测可用（2026-11-29，直连网关）：`group/code-leader`（claude-code）约 6 秒、`group/code-developer`（codex）约 3 秒、`group/code-reviewer`（codex 与 pi 两种壳都验过）约 5 秒；`group/fast` 约 3.5 秒。
 
 `code-reviewer` 走 remote-magpie 的 Antigravity（agy CLI）：一旦那边 agy 版本低于插件要求（曾出现 `1.5.9 < 1.5.19`），会无输出重试到约 3 分钟才返 502。所以掉到这种状时**不要等满**——超过 60 秒无输出就直接换具体模型重派：
 
@@ -113,7 +113,7 @@ description: 半自动多模型协同编排（优先通过 Cindy cindy_orca 跨�
 适用：**接口已定死、与前端页面解耦的成块后端/算法/数据处理/性能优化**。
 
 1. 派发 Developer 重装兵：
-   - `agent: "codex"`，`model: "group/code-worker"`，`effort: "high"`，`role: "developer"`，`label: "dev-worker"`
+   - `agent: "codex"`，`model: "group/code-developer"`，`effort: "high"`，`role: "developer"`，`label: "dev-worker"`
    - 若需要隔离改动目录，显式传 `working_dir` 或 `new_worktree: {}`。
 2. `initial_task` 必须包含四项契约：
    - **范围**：精确到绝对路径与文件，明确不可触碰的区域；
