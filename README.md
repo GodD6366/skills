@@ -11,6 +11,7 @@ skills/
 ├── README.md
 ├── AGENTS.md
 ├── code-team/            # SKILL.md, agents/openai.yaml
+├── create-project/       # SKILL.md, agents/openai.yaml
 ├── generate-image/       # SKILL.md, bin/generate.js
 ├── homeops-homepage/     # SKILL.md, agents/, references/, scripts/
 ├── linkwarden/           # SKILL.md, scripts/linkwarden.py
@@ -79,6 +80,19 @@ Skill 目录：
 https://github.com/GodD6366/skills/tree/main/code-team
 ```
 
+### `create-project`
+
+用途：管理 `~/Projects` 下的多仓项目工作区——按 `prj<YYYYMMDD>-<feature>` 与单 worktree 纪律创建工作区、增删仓库，并在安全校验 `origin/master` 合入状态后清理 worktree（默认保留文档）。
+
+可复制提示词：
+
+```text
+请安装并接入这个 GitHub 上的 Skill：`create-project`
+
+Skill 目录：
+https://github.com/GodD6366/skills/tree/main/create-project
+```
+
 ## 当前 Skill：`s3-upload`
 
 GitHub 目录：`https://github.com/GodD6366/skills/tree/main/s3-upload`
@@ -103,6 +117,18 @@ GitHub 目录：`https://github.com/GodD6366/skills/tree/main/code-team`
 - 五个标准剧本：多症状并行侦察、大方案盲审、UI 文案顾问、独立模块实现、分层代码审查
 - 明确的止损门槛（小改动、需联调、文案微调不派 Worker）与派活纪律（只读靠机制、审查落在最终 diff 上、结果必须核实）
 - 汇总时如实标注实际命中的引擎、模型与 effort 档位，发生回退要说明
+
+## 当前 Skill：`create-project`
+
+GitHub 目录：`https://github.com/GodD6366/skills/tree/main/create-project`
+
+支持能力包括：
+
+- 统一在 `~/Projects/prj<YYYYMMDD>-<feature>/` 下创建多仓工作区，新分支默认 `feat/prj<YYYYMMDD>-<feature>`
+- 单仓单 worktree（`worktrees/<repo>`），后续子任务均在原 worktree 内解决，不再新开副本
+- 自动在工作区 `AGENTS.md` 中固化子项目独立规范要求（动手前必读各仓库自身的 `AGENTS.md` 与 `README.md`）
+- 支持往已有工作区添加或移除仓库，并同步维护 `repos/` 软链、基线文档与 `scripts/status.sh`
+- 删除工作区前逐仓检查干净态与是否合入 `origin/master`，未合入须用户明确同意；删除仅清理 worktree，默认保留工作文档
 
 ## 当前 Skill：`homeops-homepage`
 

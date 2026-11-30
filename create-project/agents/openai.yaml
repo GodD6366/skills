@@ -1,0 +1,4 @@
+interface:
+  display_name: "Create Project 工作区管理"
+  short_description: "管理 ~/Projects 多仓工作区：统一命名与单 worktree 纪律、增删仓库与安全清理"
+  default_prompt: "使用 $create-project 在 ~/Projects 下管理多仓工作区（创建、添加/移除仓库或安全删除工作区），严格遵守单 worktree 纪律和各子项目独立规范。回复用中文。"
