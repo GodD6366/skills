@@ -1,0 +1,4 @@
+interface:
+  display_name: "Code Team 多模型协同"
+  short_description: "按角色把侦察、盲审、实现、审查派给不同模型，主控只做核实与收口"
+  default_prompt: "使用 $code-team 为这个任务编排多模型协同：先报备分工计划，再按剧本派 Scout/Reviewer/Developer，最后由你核实 diff、跑验证并汇总交付。回复用中文。"
