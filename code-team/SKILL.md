@@ -1,6 +1,6 @@
 ---
 name: code-team
-description: 半自动多模型协同编排（优先通过 Cindy cindy_orca 跨模型：group/fast 侦察 + code/reviewer 审查 + code/developer 实现 + code/leader 拍板；不支持 Orca 时降级到 Pi subagent）。仅当用户主动提及 code-team、多模型协同、多模型评审、盲审方案、让人看文案/交互、派模型写后端/做代码审查，或显式调用本 skill 时使用；平时不要静默自动触发。
+description: 半自动多模型协同编排（优先通过 Cindy cindy_orca 跨模型：group/fast 侦察 + gemini-4-neon 审查 + code/developer 实现 + code/leader 拍板；不支持 Orca 时降级到 Pi subagent）。仅当用户主动提及 code-team、多模型协同、多模型评审、盲审方案、让人看文案/交互、派模型写后端/做代码审查，或显式调用本 skill 时使用；平时不要静默自动触发。
 ---
 
 # code-team · 多模型协同编排（Cindy Orca 优先，Pi 降级）
@@ -15,12 +15,13 @@ description: 半自动多模型协同编排（优先通过 Cindy cindy_orca 跨�
 |---|---|---|---|---|---|---|
 | **Scout（侦察兵）** | 多症状并行定位：根因、调用链、涉及 `文件:行号`、v1 对照（一律只读，不改文件） | `codex`（或 `pi`） | `group/fast` | 省略 | `high`（只支持 low/high/max） | `scout` / `planner` |
 | **Leader（大脑/主控）** | 对话沟通、拆解任务、前端视觉、汇总拍板、审 diff、跑测试、验收交付 | `claude-code` | `group/code-leader` | 省略 | `medium` | 主会话；需补位时 `role: "leader"` |
-| **Reviewer（军师 & 审查官）** | 大方案独立盲审、UI 文案与交互润色、严格代码审查（一律只读，禁止改文件） | `codex`（要独立视角时换 `pi`） | `group/code-reviewer` | 省略 | `medium`；高风险审查升 `high` / `xhigh` | `reviewer` / `planner` |
+| **Reviewer（军师 & 审查官）** | 大方案独立盲审、UI 文案与交互润色、严格代码审查（一律只读，禁止改文件） | `acp`（Antigravity 插件引擎） | `gemini-4-neon`（`provider_id: acp-plugin:_root__cindy-antigravity-acp:agy`） | 必填插件 `provider_id` | **`high`**；高风险审查升 `xhigh` | `reviewer` / `planner` |
 | **Developer（重装兵）** | 成块后端/算法/数据处理实现、性能优化 | `codex` | `group/code-developer` | 省略 | `high` | `developer` |
 
-- 四个 group 在 `codex` / `claude-code` / `pi` 三个引擎下都已可用；引擎只决定执行壳，模型路由由 group 决定。
-- 需要真正的跨引擎交叉验证时，同一 group 换引擎派两次（如 `codex` + `pi` 各一份盲审），而不是换模型名。
-- **成本分三档**：`group/fast` 最便宜（$），`code/developer` 与 `code/reviewer` 中档（$$），`code/leader` 最贵（$$$）。**调查用 fast、写代码用 worker、审查用 reviewer、定调才用 leader**——不要让主控的高价模型去干 grep 的活，也别把 leader 当执行体。
+- 引擎只决定执行壳：`group/*` 由 Magpie 路由；Reviewer 走 **Antigravity 的 ACP 插件引擎**（`agent: "acp"`，`model: "gemini-4-neon"`，必须带插件 `provider_id`），**不是** Magpie 里那个 `remote-magpie/agy-cli/gemini-4-neon`（那条在 VPS-Mgpie 上被 `switch-only` 挡着，必返 404）。
+- 要真正的交叉验证就换引擎派第二份（`acp` 的 gemini-4-neon ↔ `codex` 的 `superzode/gpt-6.2-sol`），而不是让同一个模型评两遍。
+- **Reviewer 默认跑本机**：不传 `execution_device_id`，`file_access = lead_working_directory`，能直接读仓库和 diff，不需要把文件内容贴进任务。插件装在哪台由用户控制；本机没装时才考虑 `execution_device_id` 指向另一台（那台 `file_access = other_computer`，输入必须改成文本）。
+- **成本分三档**：`group/fast` 最便宜（$）；`gemini-4-neon`（Reviewer）与 `group/code-developer` 中档（$$）；`group/code-leader` 最贵（$$$）。**调查用 fast、写代码用 developer、审查用 reviewer、定调才用 leader**——不要让主控的高价模型去干 grep 的活，也别把 leader 当执行体。
 
 ### provider_id 一律不传（跨设备硬约束）
 
@@ -31,14 +32,20 @@ description: 半自动多模型协同编排（优先通过 Cindy cindy_orca 跨�
 
 ### 失败时的回退
 
-三个 group 均已实测可用（2026-11-29，直连网关）：`group/code-leader`（claude-code）约 6 秒、`group/code-developer`（codex）约 3 秒、`group/code-reviewer`（codex 与 pi 两种壳都验过）约 5 秒；`group/fast` 约 3.5 秒。
+实测（2026-12-01）：本机装 `cindy-antigravity-acp` 后，`agent: "acp"` + `gemini-4-neon` + `effort: high` 本机跑通，能直接读本地文件（实测读工作区文件并回显首行，约 40 秒完成）；本地 `list_available_models(agent: "acp")` 返回 `provider_id: acp-plugin:_root__cindy-antigravity-acp:agy`、`available: true`，模型含 gemini-4-neon / carbon / hydrogen、claude-opus-5-5 / sonnet-5-5、三个 orchestrator。同一时刻 Magpie 的 `remote-magpie/agy-cli/gemini-4-neon` 返 404（VPS-Mgpie 那台 `switch-only agy-cli` 是 on）。`group/code-leader`（claude-code）约 6 秒、`group/code-developer`（codex）约 3 秒、`group/fast` 约 3.5 秒。
 
-`code-reviewer` 走 remote-magpie 的 Antigravity（agy CLI）：一旦那边 agy 版本低于插件要求（曾出现 `1.5.9 < 1.5.19`），会无输出重试到约 3 分钟才返 502。所以掉到这种状时**不要等满**——超过 60 秒无输出就直接换具体模型重派：
+Reviewer 的两种失败要分开处理：
 
-1. Reviewer → `superzode/gpt-6.2-sol`（`codex`）或 `remote-magpie/claude/claude-sonnet-5-5`（`claude-code`）。
-2. Developer → `superzode/gpt-6.2-sol`。
-3. Scout → `deepseek/deepseek-flash` 或 `superzode/deepseek-v4.1-flash`（便宜且快）。
-4. Leader → `remote-magpie/claude/claude-opus-5-5`。
+1. **ACP 引擎不可用**（`list_available_models(agent: "acp")` 里没有 `Antigravity`，或 `available=false`）→ 换 `codex` + `superzode/gpt-6.2-sol`（同样本机可读文件）。
+2. **模型侧报错/超时**（agy 版本不够时会无输出重试到约 3 分钟）→ **不要等满**，超过 60 秒无输出直接换档：`superzode/gpt-6.2-sol`（`codex`）或 `remote-magpie/claude/claude-sonnet-5-5`（`claude-code`）。
+
+开工前用 `list_available_models(agent: "acp")` 确认插件引擎还在、`available=true`，别再靠记忆里的 id 硬派。
+
+其余角色换档顺序：
+
+1. Developer → `superzode/gpt-6.2-sol`。
+2. Scout → `deepseek/deepseek-flash` 或 `superzode/deepseek-v4.1-flash`（便宜且快）。
+3. Leader → `remote-magpie/claude/claude-opus-5-5`。
 
 若回报 403「model ... is set not to be served by any account」，先重派一次（常能命中可用账号），仍失败再沿上面顺序换档；同一档不要反复试超过两次，每次回退都要在汇报里说明。
 
@@ -85,10 +92,10 @@ description: 半自动多模型协同编排（优先通过 Cindy cindy_orca 跨�
 适用：架构选型、数据模型设计、跨模块改造、长期技术方案。
 
 1. **严格盲审**：通过 `cindy_orca` 派 Reviewer：
-   - `agent: "codex"`，`model: "group/code-reviewer"`，`effort: "medium"`，`role: "planner"`，`label: "review-plan"`
+   - `agent: "acp"`，`provider_id: "acp-plugin:_root__cindy-antigravity-acp:agy"`，`model: "gemini-4-neon"`，`effort: "high"`，`role: "planner"`，`label: "review-plan"`。不传 `execution_device_id`，让它跑本机、直接读代码。
    - **只传用户的原话、必要背景和代码绝对路径，绝不传主控自己的草稿或倾向。**
    - 在 `initial_task` 中明确要求：**只读不改文件**，且把不确定的判断显式标注为「推测」。
-2. 若方案涉及复杂后端/高风险数据链路，用 `create_workers` 一次并行拉起两份盲审：`codex` + `group/code-reviewer`（`label: "review-gpt"`）与 `pi` + `group/code-reviewer`（`effort: "medium"`, `label: "review-gemini"`），拿到两个独立视角。
+2. 若方案涉及复杂后端/高风险数据链路，用 `create_workers` 一次并行拉起两份盲审：`acp` + `gemini-4-neon`（`effort: "high"`, `label: "review-gemini"`）与 `codex` + `superzode/gpt-6.2-sol`（`effort: "high"`, `label: "review-gpt"`），两份都默认本机可读代码，拿到两个独立视角。
 3. **主控核实并合并**：
    - 先用代码和真实状态核实 Worker 标「推测」的点，过滤幻觉。
    - 按以下结构输出给用户拍板：
@@ -104,7 +111,7 @@ description: 半自动多模型协同编排（优先通过 Cindy cindy_orca 跨�
 
 1. 主控先完成界面与初版文案。
 2. 派发 Reviewer 顾问：
-   - `agent: "pi"`，`model: "group/code-reviewer"`，`effort: "medium"`，`role: "reviewer"`，`label: "review-copy"`
+   - `agent: "acp"`，`provider_id: "acp-plugin:_root__cindy-antigravity-acp:agy"`，`model: "gemini-4-neon"`，`effort: "high"`，`role: "reviewer"`，`label: "review-copy"`
    - `initial_task` 明确只读不改文件，并提供三要素：**目标用户是谁**、**这页要帮用户完成什么**、**当前文案与交互**。
 3. 主控对照真实功能核实（剔除不存在的功能承诺或过度发挥）后采纳并落地。
 
@@ -127,7 +134,7 @@ description: 半自动多模型协同编排（优先通过 Cindy cindy_orca 跨�
 适用：PR/MR 审查、复杂改动自检、批量/高风险 Review 修复后复审、上线前把关。
 
 1. 派发 Reviewer 审查官：
-   - `agent: "codex"`，`model: "group/code-reviewer"`，`role: "reviewer"`，`label: "review-code"`
+   - `agent: "acp"`，`provider_id: "acp-plugin:_root__cindy-antigravity-acp:agy"`，`model: "gemini-4-neon"`，`effort: "high"`，`role: "reviewer"`，`label: "review-code"`（默认本机，能直接读仓库）。
    - **档位分级**：
      - 常规改动：`effort: "high"`
      - 高风险域（资金/账务、权限/鉴权、域守卫、登录、对外发消息、写生产或飞书数据）：`effort: "xhigh"`
@@ -148,9 +155,9 @@ description: 半自动多模型协同编排（优先通过 Cindy cindy_orca 跨�
 
 ## 5. 派活纪律（踩过的坑，按此执行）
 
-- **模型与活对齐**：定位/搜调用链用 `group/fast`；实现用 `code/developer`；审查用 `code/reviewer`；只有需要拍板、写方案、定视觉才用 `code/leader`。
+- **模型与活对齐**：定位/搜调用链用 `group/fast`；实现用 `code/developer`；审查用 Reviewer（`gemini-4-neon`）；只有需要拍板、写方案、定视觉才用 `code/leader`。
 - **审查必须落在最终 diff 上**：只审一次不够。审查回报后若又改动了逻辑——尤其是输入捕获、光标/权限、并发、协议字段、持久化——必须再派一次复审，只让它看新增的那部分 diff；只改注释或文案则不用。
-- **别在改动写到一半时派审查**：等这一批改动落盘、能编译，再派 `code/reviewer`；否则审的是中间态，等于白审。
+- **别在改动写到一半时派审查**：等这一批改动落盘、能编译，再派 Reviewer；否则审的是中间态，等于白审。
 - **只读靠机制不靠嘴**：Worker 默认 `bypassPermissions`，`initial_task` 里写 READ-ONLY 只是约定。派调查/审查时明确禁止写操作，收到回报后核对其是否出现过 `Write` / `Edit` / `git commit`。
 - **批量编译**：改完一批再 build，不要改一处编译一次；编译慢就放后台跑，别干等。
 - **并发边界**：调查类 Worker 可以同时读同一仓库；实现类绝不并发写同一批文件。
